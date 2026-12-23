@@ -187,14 +187,14 @@ module m_readinfile
          stop
       endif
 
-      read(10,*)lxa                    ; print '(a,tr2,f8.2)','Length of ocean=',lxa
+      read(10,*)lxa                    ; print '(a,tr2,f8.2)','Length of Atmos=',lxa
       read(10,*)alpha%d1               ; print '(a,tr2,f8.4)','alpha%d1       =',alpha%d1
       read(10,*)alpha%d2               ; print '(a,tr2,f8.4)','alpha%d2       =',alpha%d2
       read(10,*)alpha%oa               ; print '(a,tr2,f8.4)','alpha%oa       =',alpha%oa
       read(10,*)alpha%vback            ; print '(a,tr2,f8.4)','alpha%vback    =',alpha%vback
       read(10,*)alpha%v                ; print '(a,tr2,f8.4)','alpha%v        =',alpha%v
 
-      read(10,*)lxo                    ; print '(a,tr2,f8.2)','Length of ocean=',lxo
+      read(10,*)lxo                    ; print '(a,tr2,f8.2)','Length of Ocean=',lxo
       read(10,*)omega%d1               ; print '(a,tr2,f8.4)','omega%d1       =',omega%d1
       read(10,*)omega%d2               ; print '(a,tr2,f8.4)','omega%d2       =',omega%d2
       read(10,*)omega%oa               ; print '(a,tr2,f8.4)','omega%oa       =',omega%oa

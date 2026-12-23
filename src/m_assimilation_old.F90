@@ -9,6 +9,7 @@ subroutine assimilation_old(obs,win,winref,DA,tini,tfin,nrobs,iter,obsoloc,obsal
    use m_readinfile
    use m_enkfprep
    use m_getD
+   use m_analysis
    use m_wtime
    implicit none
    integer, intent(in) :: nrobs

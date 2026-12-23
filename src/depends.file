@@ -36,6 +36,7 @@ main.o:      m_windowstat.o
 m_ansi_colors.o:      makefile
 m_ansi_colors.o:      MODEL.CPP
 m_assimilation_old.o:      makefile
+m_assimilation_old.o:      m_analysis.o
 m_assimilation_old.o:      m_enkfprep.o
 m_assimilation_old.o:      m_getD.o
 m_assimilation_old.o:      mod_dimensions.o
