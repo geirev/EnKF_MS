@@ -53,37 +53,56 @@ EnKF_sampling commit `73d1631`; later compatible versions can also be used.
 
 ## Run
 
+The [Example](Example/) directory contains a ready-to-run configuration in
+[`infile.base`](Example/infile.base). From the repository root, after building:
+
+```bash
+cd Example
+mkdir -p Run
+cp infile.base Run/infile.in
+cd Run
+vi infile.in
+export OMP_NUM_THREADS=8
+../../build/multiscale
+```
+
+Edit `infile.in` to change the experiment settings. The base case uses the old
+analysis with distance-dependent localization. Outputs are stored in the
+directory specified on line 2 of the input file. If installed via
+`make install`, the executable can also be invoked as `multiscale`, provided
+`$HOME/bin` is on your PATH.
+
+For a non-localized ES test, run the following from the repository root:
+
 ```bash
 cd test
 export OMP_NUM_THREADS=8
-```
-
-For a run, first copy the supplied case, or use the batch script:
-
-```bash
-cp infile.ES-w05-d2 infile.in
-../build/multiscale
-# or
 MULTISCALE=../build/multiscale ./run.sh infile.ES-w05-d2
 ```
 
-The batch script copies each selected case to `infile.in`, runs the model
+The test batch script copies each selected case to `infile.in`, runs the model
 and optionally plots its outputs using gnuplot. It does not edit case files.
-Outputs are stored in the directory specified on line 2 of the input.
 
 ## Input file
 
-The example in `test/infile.ES-w05-d2` documents version **1.1**.
-The additional line after the window length contains two integers:
-the assimilation spin-up and diagnostic spin-up, respectively. The model runs
-exactly the requested number of output timesteps, allowing a shorter final
-assimilation window. Observations at the spin-up boundary are excluded as in
-the original algorithm (assimilation windows are open on the left).
+All supplied input files and templates now use version **1.1**, including
+[`Example/infile.base`](Example/infile.base) and
+[`test/infile.ES-w05-d2`](test/infile.ES-w05-d2).
+The line after the window length contains two integers: the assimilation
+spin-up and diagnostic spin-up, respectively.
+The model runs exactly the requested number of output timesteps, allowing a
+shorter final assimilation window. Observations at the spin-up boundary are
+excluded as in the original algorithm (assimilation windows are open on the left).
 
-Version 1.0 files with the **six-section** localization layout are accepted with
-historical spin-up defaults (50 and 200). Earlier paper input files belong with
-their historical code. An empty diagnostic averaging interval produces only
-the time-resolved RMSE/spread, not `rmset.dat`.
+Both versions require the five-field localization section (#5), followed by
+the model parameters (#6), including the ocean timescale multiplier epsilon.
+Version 1.0 remains supported with implicit spin-up defaults of 50 and 200.
+The migrated Example and MWR2023 inputs explicitly set `50 200`, preserving
+these defaults. The MWR2023 cases retain `local=0` and `epsilon=1.0`. Because
+these cases run for 200 timesteps, the diagnostic averaging interval is
+empty and only time-resolved RMSE/spread is produced, not `rmset.dat`.
+To obtain time-averaged diagnostics over timesteps 51 through 200, set
+the spin-up line to `50 50` instead, as in the test case.
 
 Supported analysis options:
 
@@ -121,7 +140,9 @@ git switch MWR2023
 ```
 
 The separate-update experiments use branch `SeparateDA`. Inputs and scripts
-are in `mwr2023cases`; the historic seed file assumes GNU Fortran. For the
+are in `mwr2023cases`; the historic seed file assumes GNU Fortran. The
+inputs on `main` have been adapted to the current reader; use the original
+inputs on the historical branches to reproduce the publications. For the
 localization paper, use `git switch --detach vlocal`. These historical versions
 have not been modified by the main-branch corrections.
 

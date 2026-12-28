@@ -1,8 +1,9 @@
-#1.0 Version of infile.in ---------------------------------------------------------------------------------------
+#1.1 Version of infile.in ---------------------------------------------------------------------------------------
  EXPNAME                          ! Output directory
  ENSSIZE                          ! Ensemble size
  400                              ! Number of timesteps
  6                                ! Number of timesteps within a DA window
+ 50 200                           ! Assimilation spin-up, diagnostic spin-up
  F                                ! Printing of global statistics (note memory use)
 #1 Exp1 variables ----------------------------------------------------------------------------------------------
  10.0                             ! Smoothness of ocean model
