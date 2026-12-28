@@ -1,0 +1,167 @@
+geev@bgo-2027:~/Dropbox/Progs/EnKF_MS(chatgpt?)$ make -j8 DEBUG=1 check
+make -C src check BUILD="/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" ANALYSIS_DIR="/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis" \
+    SAMPLING_DIR="/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_sampling" BINDIR="/home/AD.NORCERESEARCH.NO/geev/bin"
+make[1]: Entering directory '/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src'
+EnKF_MS compilation options
+  COMPILER=gnu|nvhpc    Fortran compiler family
+  GFORTRAN=1|0         Alternative compiler selector
+  CF90=PATH            Compiler executable
+  DEBUG=0|1            Optimized or checked build
+  OPENMP=0|1           Enable OpenMP (default 1)
+  BUILD=PATH           Build directory
+  BINDIR=PATH          Executable installation directory
+  ANALYSIS_DIR=PATH    EnKF_analysis checkout
+  SAMPLING_DIR=PATH    EnKF_sampling checkout
+  FFLAGS/CPPFLAGS/F90FLG/LDFLAGS/LIBDIR/LIBS: overrides
+  make all | install | check | clean | clean-libs | new | help
+
+Selected settings:
+  COMPILER=gnu CF90=gfortran
+  DEBUG=1 OPENMP=1
+  BUILD=/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build
+  ANALYSIS_DIR=/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis
+  SAMPLING_DIR=/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_sampling
+  COMPILE_FLAGS=-O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp    
+  LIBS=-llapack -lblas -lfftw3
+make -C "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib" BUILD="/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" COMPILER="gnu" \
+    CF90="gfortran" DEBUG=1 FFLAGS="-O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp" \
+    CPPFLAGS="  " CPPARCH= CPPMODEL= F90FLG="" SHOW_OPTIONS=0
+make -C "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_sampling/lib" BUILD="/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" COMPILER="gnu" \
+    CF90="gfortran" DEBUG=1 PRECISION=double FFLAGS="-O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fopenmp" \
+    CPPFLAGS="  " CPPARCH= CPPMODEL= F90FLG="" SHOW_OPTIONS=0
+make[2]: Entering directory '/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib'
+make[2]: Entering directory '/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_sampling/lib'
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fopenmp -fdefault-real-8 -fdefault-double-8      -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_sampling/lib/m_fixsample1D.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/m_fixsample1D.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib/m_ensmean.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_ensmean.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fopenmp -fdefault-real-8 -fdefault-double-8      -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_sampling/lib/mod_fftw3.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/mod_fftw3.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib/m_randrot.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_randrot.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fopenmp -fdefault-real-8 -fdefault-double-8      -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_sampling/lib/m_random.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/m_random.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib/m_multa.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_multa.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib/m_random2.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_random2.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fopenmp -fdefault-real-8 -fdefault-double-8      -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_sampling/lib/m_set_random_seed2.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/m_set_random_seed2.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib/m_ensvar.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_ensvar.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fopenmp -fdefault-real-8 -fdefault-double-8      -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_sampling/lib/m_pseudo1D.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/m_pseudo1D.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fopenmp -fdefault-real-8 -fdefault-double-8      -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_sampling/lib/m_pseudo2D.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/m_pseudo2D.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib/m_mean_preserving_rotation.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_mean_preserving_rotation.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fopenmp -fdefault-real-8 -fdefault-double-8      -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_sampling/lib/m_fixsample2D.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/m_fixsample2D.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib/mod_anafunc.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/mod_anafunc.o"
+/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib/mod_anafunc.F90:439:7:
+
+  439 |    if (largest == 0.0) return
+      |       1
+Warning: Equality comparison for REAL(8) at (1) [-Wcompare-reals]
+/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib/mod_anafunc.F90:107:7:
+
+  107 |    if (largest == 0.0) return
+      |       1
+Warning: Equality comparison for REAL(8) at (1) [-Wcompare-reals]
+rm -f "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/libsampling.a.tmp"
+ar rcs "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/libsampling.a.tmp" /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/m_fixsample1D.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/m_fixsample2D.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/m_pseudo1D.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/m_pseudo2D.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/m_random.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/m_set_random_seed2.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/mod_fftw3.o
+mv -f "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/libsampling.a.tmp" "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling/libsampling.a"
+make[2]: Leaving directory '/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_sampling/lib'
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib/analysis2_EnOI.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/analysis2_EnOI.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib/m_analysis.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_analysis.o"
+rm -f "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/libenkfanalysis.a.tmp"
+ar rcs "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/libenkfanalysis.a.tmp" /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/analysis2_EnOI.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_analysis.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_ensmean.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_ensvar.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_mean_preserving_rotation.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_multa.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/mod_anafunc.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_random2.o /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/m_randrot.o
+mv -f "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/libenkfanalysis.a.tmp" "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis/libenkfanalysis.a"
+make[2]: Leaving directory '/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_analysis/lib'
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_ansi_colors.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_ansi_colors.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_costfunction.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_costfunction.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_ies.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_ies.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_ies_steplength.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_ies_steplength.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/mod_dimensions.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/mod_dimensions.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/mod_observation.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/mod_observation.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_scaling.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_scaling.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_frobenius.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_frobenius.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_getD.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_getD.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_obscount.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_obscount.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_obspoints.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_obspoints.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_obstloc.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_obstloc.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_print_ies_status.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_print_ies_status.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_tecfld.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_tecfld.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_wtime.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_wtime.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/mod_shapiro.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/mod_shapiro.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/mod_state.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/mod_state.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_model.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_model.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_prepY.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_prepY.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_covstat.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_covstat.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_debug.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_debug.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_dumpsol.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_dumpsol.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_ensemblecovariance.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_ensemblecovariance.o"
+/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_model.F90:5:23:
+
+    5 |    use mod_fftw3, only: fft_plan_c2r_1d,fft_plan_r2c_1d,fft_execute_c2r,fft_execute_r2c,fft_destroy_plan,&
+      |                       1
+Error: Symbol ‘fft_plan_c2r_1d’ referenced at (1) not found in module ‘mod_fftw3’
+/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_model.F90:5:40:
+
+    5 |    use mod_fftw3, only: fft_plan_c2r_1d,fft_plan_r2c_1d,fft_execute_c2r,fft_execute_r2c,fft_destroy_plan,&
+      |                                        1
+Error: Symbol ‘fft_plan_r2c_1d’ referenced at (1) not found in module ‘mod_fftw3’
+/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_model.F90:5:56:
+
+    5 |    use mod_fftw3, only: fft_plan_c2r_1d,fft_plan_r2c_1d,fft_execute_c2r,fft_execute_r2c,fft_destroy_plan,&
+      |                                                        1
+Error: Symbol ‘fft_execute_c2r’ referenced at (1) not found in module ‘mod_fftw3’
+/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_model.F90:5:72:
+
+    5 |    use mod_fftw3, only: fft_plan_c2r_1d,fft_plan_r2c_1d,fft_execute_c2r,fft_execute_r2c,fft_destroy_plan,&
+      |                                                                        1
+Error: Symbol ‘fft_execute_r2c’ referenced at (1) not found in module ‘mod_fftw3’
+/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_model.F90:5:88:
+
+    5 |    use mod_fftw3, only: fft_plan_c2r_1d,fft_plan_r2c_1d,fft_execute_c2r,fft_execute_r2c,fft_destroy_plan,&
+      |                                                                                        1
+Error: Symbol ‘fft_destroy_plan’ referenced at (1) not found in module ‘mod_fftw3’
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_ensemblemean.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_ensemblemean.o"
+cd "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build" && gfortran -O0 -g -fcheck=all -ffpe-trap=invalid,zero,overflow -Wall -Wextra -fbacktrace -fdefault-real-8 -fdefault-double-8 -fopenmp     -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/analysis" -I"/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/deps/sampling" \
+    -c "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_ensemblevariance.F90" -o "/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_ensemblevariance.o"
+/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_model.F90:35:12:
+
+   35 |    plan_r2c=fft_plan_r2c_1d(nx,scratch,spectrum,ior(FFTW_MEASURE,FFTW_UNALIGNED))
+      |            1
+Error: Function ‘fft_plan_r2c_1d’ at (1) has no IMPLICIT type
+/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_model.F90:36:12:
+
+   36 |    plan_c2r=fft_plan_c2r_1d(nx,spectrum,scratch,ior(FFTW_MEASURE,FFTW_UNALIGNED))
+      |            1
+Error: Function ‘fft_plan_c2r_1d’ at (1) has no IMPLICIT type
+make[1]: *** [makefile:32: /home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/build/m_model.o] Error 1
+make[1]: *** Waiting for unfinished jobs....
+/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_ensemblecovariance.F90:12:19:
+
+   12 |    integer :: ix=nx/3
+      |                   1
+Warning: Integer division truncated to constant ‘341’ at (1) [-Winteger-division]
+/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src/m_dumpsol.F90:3:59:
+
+    3 | subroutine dumpsol(time,ana,ave,var,cov,nx,dx,obs,nrobs,mem,nrens,outdir,xx)
+      |                                                           1
+Warning: Unused dummy argument ‘mem’ at (1) [-Wunused-dummy-argument]
+make[1]: Leaving directory '/home/AD.NORCERESEARCH.NO/geev/Dropbox/Progs/EnKF_MS/src'
+make: *** [makefile:9: check] Error 2
+

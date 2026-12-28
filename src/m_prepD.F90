@@ -1,84 +1,43 @@
 module m_prepD
-contains
-subroutine prepD(obs,D,winref,nrobs,tini,tfin,obsoloc,obsaloc,obsotimes,obsatimes,iter)
-   use mod_dimensions
-   use mod_state
-   use mod_observation
-   use m_pseudo1D
-   use m_random
-   use m_readinfile
-   use m_model
    implicit none
+contains
+subroutine prepD(obs,D,winref,nrobs,tini,tfin,obsoloc,obsaloc,obsotimes,obsatimes)
+   use mod_state, only: state
+   use mod_observation, only: observation
+   use m_readinfile, only: nrt,nrens,nro,nra,obsvar
+   use m_pertE, only: pertE
+   integer, intent(in) :: nrobs,tini,tfin
    type(state), intent(in) :: winref(0:nrt)
-   integer, intent(in) :: nrobs
-   integer, intent(in) :: tini
-   integer, intent(in) :: tfin
-   integer, intent(in) :: obsoloc(nro)
-   integer, intent(in) :: obsaloc(nra)
-   integer, intent(in) :: obsotimes(nrt)
-   integer, intent(in) :: obsatimes(nrt)
-   integer, intent(in) :: iter
-   type(observation),  intent(out):: obs(nrobs)
-   real,  intent(out):: D(nrobs,nrens)
-
-   integer m,i,k,mm,m1,m2,j
-
-   real tmpo(nro)
-   real tmpa(nra)
-
+   integer, intent(in) :: obsoloc(nro),obsaloc(nra),obsotimes(nrt),obsatimes(nrt)
+   type(observation), intent(out) :: obs(nrobs)
+   real, intent(out) :: D(nrobs,nrens)
+   real :: noise(nrobs,1)
+   integer i,k,m,mm,j
 
    m=0
    do i=1,nrt
-      if (tini < obsotimes(i) .and. obsotimes(i) <= tfin .and. nro > 0) then
-         do k=tini+1,tfin
-            if (obsotimes(i) == k ) then
-               call random(tmpo,nro)
-               m1=m+1
-               m2=m+nro
-               do mm=1,nro
-                  m=m+1
-                  obs(m)%xloc=obsoloc(mm)
-                  obs(m)%tloc=obsotimes(i)
-                  obs(m)%var=obsvar%ocean
-                  obs(m)%observed='ocean'
-                  obs(m)%d=winref(k)%ocean(obs(m)%xloc) + sqrt(obsvar%ocean)*tmpo(mm)
-               enddo
-            endif
+      k=obsotimes(i)
+      if (tini<k .and. k<=tfin) then
+         do mm=1,nro
+            m=m+1
+            obs(m)=observation(winref(k)%ocean(obsoloc(mm)),obsvar%ocean,obsoloc(mm),k,'ocean')
          enddo
       endif
-
-      if (tini < obsatimes(i) .and. obsatimes(i) <= tfin .and. nra > 0) then
-         do k=tini+1,tfin
-            if (obsatimes(i) == k ) then
-               call random(tmpa,nra)
-
-               m1=m+1
-               m2=m+nra
-               do mm=1,nra
-                  m=m+1
-                  obs(m)%xloc=obsaloc(mm)
-                  obs(m)%tloc=obsatimes(i)
-                  obs(m)%var=obsvar%atmos
-                  obs(m)%observed='atmos'
-                  obs(m)%d=winref(k)%atmos(obs(m)%xloc) + sqrt(obsvar%atmos)*tmpa(mm)
-               enddo
-            endif
+      k=obsatimes(i)
+      if (tini<k .and. k<=tfin) then
+         do mm=1,nra
+            m=m+1
+            obs(m)=observation(winref(k)%atmos(obsaloc(mm)),obsvar%atmos,obsaloc(mm),k,'atmos')
          enddo
       endif
    enddo
-
-! Construct ensemble of unperturbed measurements D=d
+   if (m/=nrobs) error stop 'prepD: observation count mismatch'
+   call pertE(noise,obs,.false.)
+   do m=1,nrobs
+      obs(m)%d=obs(m)%d+noise(m,1)
+   enddo
    do j=1,nrens
-      do m=1,nrobs
-         D(m,j)=obs(m)%d
-      enddo
+      D(:,j)=obs%d
    enddo
-!   do m=1,nrobs
-!      print '(a,i5,f13.5)','obs(m)%d: ',m,obs(m)%d
-!   enddo
-!   stop
-
-
-end subroutine prepD
-end module m_prepD
-
+end subroutine
+end module

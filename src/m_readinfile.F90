@@ -1,11 +1,12 @@
 module m_readinfile
 ! Variables read from infile
    use mod_state
-   use mod_shapiro
    use m_model
+   implicit none
 
    integer nrt                           ! Number of timesteps
    integer nrw                           ! Number of timesteps within a data assimilation window
+   integer nspin_da,nspin_stat           ! assimilation and diagnostic spin-up steps
    integer nrwindows                     ! Number of data assimilation windows
 
 
@@ -51,7 +52,6 @@ module m_readinfile
    real dx
 
    integer nsh
-   real, allocatable :: sh(:)
 
 ! Diagnostics
    logical lglobstat                     ! Dump global statistics output
@@ -61,173 +61,234 @@ module m_readinfile
    logical :: lm                         ! Levenberg-Marquardt in IES algorithm
    logical :: lsim                       ! Ensemble simulation over window in final MDA or IES step
 
-   contains
-   subroutine readinfile
-   use mod_dimensions
-   use mod_state
-   use m_model
+contains
+subroutine readinfile
+   use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+   use mod_dimensions, only: nx
    implicit none
-
-   character(len=2) ca
-   character(len=3) :: version='1.0'
+   integer unit,ios,lineno,exitcode,i
+   character(len=512) line,msg
    character(len=3) ver
-   logical ex
-   character(len=9) :: cmd='mkdir -p '
-   character(len=50) :: cpinfile
-!   character(len=50) :: cpgnu
-   integer i
+   character(len=512) directory
+   character(len=*), parameter :: allowed='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-'
 
-! reading input data
-   inquire(file='infile.in',exist=ex)
-   if (.not.ex) then
-      print '(a)','Did not find inputfile infile.in...'
-      stop
+   lineno=0
+   open(newunit=unit,file='infile.in',status='old',action='read',iostat=ios,iomsg=msg)
+   if (ios/=0) then
+      print '(a)','Unable to open infile.in: '//trim(msg)
+      error stop 1
    endif
-   print '(a)','--------------------------------------------------------------------------------'
-   open(10,file='infile.in')
-      read(10,'(tr1,a)')ver
-      if (version /= ver) then
-         print *,'Update version of infile.in to:',version,ver
-         stop
+   call next_line('version')
+   if (line(1:1)/='#') error stop 'infile.in: expected #1.1 version header'
+   ver=line(2:4)
+   if (ver/='1.0' .and. ver/='1.1') error stop 'infile.in: unsupported version; use test example'
+   call get_string(directory,'outdir')
+   if (len_trim(directory)>len(outdir) .or. len_trim(directory)==0) error stop 'invalid output directory length'
+   if (verify(trim(directory),allowed)/=0 .or. directory=='.' .or. directory=='..' .or. directory(1:1)=='-') &
+      error stop 'outdir must be a simple directory name (letters, digits, _, . or -)'
+   outdir=trim(directory)
+   call get_int(nrens,'nrens')
+   call get_int(nrt,'nrt')
+   call get_int(nrw,'nrw')
+   nspin_da=50
+   nspin_stat=200
+   if (ver=='1.1') then
+      call next_line('nspin_da, nspin_stat')
+      read(line,*,iostat=ios,iomsg=msg)nspin_da,nspin_stat
+      call checked('nspin_da, nspin_stat')
+   endif
+   if (nrens<2 .or. nrt<1 .or. nrw<1) error stop 'require nrens>=2, nrt>=1, nrw>=1'
+   if (nspin_da<0 .or. nspin_da>nrt .or. nspin_stat<0) error stop 'invalid spin-up periods'
+   nrwindows=(nrt-nspin_da)/nrw
+   if (mod(nrt-nspin_da,nrw)/=0) nrwindows=nrwindows+1
+   if (nspin_da>0) nrwindows=nrwindows+1
+   print '(a,i0)','nrwindows= ',nrwindows
+   call get_logical(lglobstat,'lglobstat')
+
+   call section('#1')
+   call get_real(rh%ocean,'rh%ocean')
+   call get_real(rh%atmos,'rh%atmos')
+   call get_int(nsh,'nshapiro')
+   if (min(rh%ocean,rh%atmos)<=0.0) error stop 'initial correlation lengths must be positive'
+   if (nsh/=0) error stop 'Shapiro filtering is not implemented: set nsh=0'
+
+   call section('#2')
+   call get_logical(samp_fix,'samp_fix')
+   call get_std(inivar%ocean,'inistd%ocean')
+   call get_std(inivar%atmos,'inistd%atmos')
+   call get_std(sysvar%ocean,'sysstd%ocean')
+   call get_std(sysvar%atmos,'sysstd%atmos')
+   call get_std(obsvar%ocean,'obsstd%ocean')
+   call get_std(obsvar%atmos,'obsstd%atmos')
+   if (max(sysvar%ocean,sysvar%atmos)>0.0) error stop 'system noise is not implemented: use zero'
+
+   call section('#3')
+   call get_int(nro,'nro')
+   call get_int(nra,'nra')
+   call get_int(obst0o,'obst0o')
+   call get_int(obst0a,'obst0a')
+   call get_int(obsdto,'obsdto')
+   call get_int(obsdta,'obsdta')
+   if (min(nro,nra)<0 .or. max(nro,nra)>nx) error stop 'observation counts must be in [0,nx]'
+   if (min(obst0o,obst0a)<1 .or. min(obsdto,obsdta)<1) error stop 'observation times and intervals must be positive'
+   if (nro>0 .and. obsvar%ocean<=0.0) error stop 'ocean observation variance must be positive'
+   if (nra>0 .and. obsvar%atmos<=0.0) error stop 'atmospheric observation variance must be positive'
+
+   call section('#4')
+   call get_logical(oldana,'oldana')
+   call get_string(cmethod,'cmethod')
+   call get_int(nmda,'nmda')
+   call get_real(steplength0,'steplength0')
+   call get_int(mode_analysis,'mode_analysis')
+   call get_logical(lm,'lm')
+   call get_logical(lsim,'lsim')
+   call get_real(truncation,'truncation')
+   call get_string(covmodel,'covmodel')
+   call get_real(rd,'rd')
+   call get_logical(Rexact,'Rexact')
+   call get_logical(lrandrot,'lrandrot')
+   call next_line('inflate, infmult')
+   read(line,*,iostat=ios,iomsg=msg)inflate,infmult
+   call checked('inflate, infmult')
+   if (.not.ieee_is_finite(infmult)) error stop 'invalid inflation multiplier'
+
+   if (cmethod/='MDA' .and. cmethod/='IES') error stop 'cmethod must be MDA or IES'
+   if (nmda<1) error stop 'nmda must be positive'
+   if (steplength0<=0.0 .or. steplength0>1.0) error stop 'steplength must be in (0,1]'
+   if (lm) error stop 'Levenberg-Marquardt is not implemented'
+   if (truncation<=0.0 .or. truncation>1.0) error stop 'invalid SVD truncation'
+   if (covmodel/='diagonal' .and. covmodel/='gaussian') error stop 'invalid observation covariance model'
+   if (covmodel=='gaussian' .and. rd<=0.0) error stop 'Gaussian correlation length must be positive'
+   if (inflate<0 .or. inflate>3 .or. infmult<0.0) error stop 'invalid inflation settings'
+   if (oldana) then
+      if (cmethod/='MDA') error stop 'old analysis only supports ES/ES-MDA'
+      select case(mode_analysis)
+      case(10,11,12,13,21,22,23)
+      case default
+         error stop 'unsupported old analysis mode'
+      end select
+      if ((mode_analysis==11 .or. mode_analysis==12 .or. mode_analysis==21 .or. mode_analysis==22) &
+          .and. .not.Rexact) print '(a)','Warning: using sample R; it may be rank deficient.'
+   else
+      if (mode_analysis/=10 .and. mode_analysis/=13) error stop 'new analysis supports modes 10 and 13'
+      if (inflate/=0) error stop 'inflation is not implemented for the new analysis'
+      if (Rexact) print '(a)','Note: Rexact applies to the old analysis; new analysis uses exact R for whitening.'
+   endif
+
+   call section('#5')
+   call get_int(local,'local')
+   call get_real(obs_radius,'obs_radius')
+   call get_real(trunc_std,'trunc_std')
+   call get_logical(lcovsmooth,'lcovsmooth')
+   call get_real(obsdamping,'obsdamping')
+   if (local<0 .or. local>2) error stop 'invalid localization mode'
+   if (local/=0 .and. .not.oldana) error stop 'localization is only implemented for the old analysis'
+   if (local==1 .and. obs_radius<=0.0) error stop 'localization radius must be positive'
+   if (trunc_std<=0.0) trunc_std=default_trunc_std
+   obs_truncation=trunc_std/sqrt(real(nrens))
+   if (local==2 .and. obs_truncation>=1.0) error stop 'adaptive threshold >=1; decrease trunc_std or increase nrens'
+   if (lcovsmooth .and. obsdamping<1.0) error stop 'observation damping must be at least one'
+
+   call section('#6')
+   call get_real(lxa,'Lxa')
+   call get_real(alpha%d1,'alpha%d1')
+   call get_real(alpha%d2,'alpha%d2')
+   call get_real(alpha%oa,'alpha%oa')
+   call get_real(alpha%vback,'alpha%vback')
+   call get_real(alpha%v,'alpha%v')
+   call get_real(lxo,'Lxo')
+   call get_real(omega%d1,'omega%d1')
+   call get_real(omega%d2,'omega%d2')
+   call get_real(omega%oa,'omega%oa')
+   call get_real(omega%vback,'omega%vback')
+   call get_real(omega%v,'omega%v')
+   call get_real(eps,'epsilon')
+   ! Optional final field: retain legacy Nyquist treatment unless explicitly enabled.
+   ldiff_nyquist=.false.
+   read(unit,'(a)',iostat=ios,iomsg=msg)line
+   if (ios==0) then
+      if (len_trim(line)>0) then
+         read(line,*,iostat=ios,iomsg=msg)ldiff_nyquist
+         call checked('ldiff_nyquist')
       endif
-      read(10,*)outdir             ; print '(a,tr1,a)', 'outdir=     ',trim(outdir)
-      read(10,*)nrens              ; print '(a,tr3,i5)','nrens=         ',nrens
-      read(10,*)nrt                ; print '(a,tr3,i5)','nrt=           ',nrt
-      read(10,*)nrw                ; print '(a,tr3,i5)','nrw=           ',nrw
-      nrwindows=nint(real(nrt-50)/real(nrw))+1
-      if (50+(nrwindows-1)*nrw < nrt) nrwindows=nrwindows+1
-                                     print '(a,tr3,i5)','nrwindows=     ',nrwindows
-      nrt=50+(nrwindows-1)*nrw            ; print '(a,tr3,i5)','nrt updated=   ',nrt
+   elseif (ios>0) then
+      call checked('ldiff_nyquist')
+   endif
+   print '(a,l1)','ldiff_nyquist= ',ldiff_nyquist
+   close(unit)
+   if (min(lxa,lxo,eps)<=0.0) error stop 'domain lengths and epsilon must be positive'
 
-
-      read(10,'(1x,l1)')lglobstat  ; print '(a,tr7,l1)','lglobstat=     ',lglobstat
-      print '(a)','--------------------------------------------------------------------------------'
-
-      read(10,'(a)')ca
-      if (ca /= '#1') then
-         print *,'#1: error in infile.in'
-         stop
-      endif
-      read(10,*)rh%ocean           ; print '(a,tr2,f6.2)', 'rh%ocean=      ',rh%ocean
-      read(10,*)rh%atmos           ; print '(a,tr2,f6.2)', 'rh%atmos=      ',rh%atmos
-      read(10,*)nsh                ; print '(a,tr3,I5)',   'nshapiro=      ',nsh
-
-      if (nsh >0) then
-         allocate(sh(nsh))
-         call shfact(nsh,sh)
-      endif
-      print '(a)','--------------------------------------------------------------------------------'
-
-      read(10,'(a)')ca
-      if (ca /= '#2') then
-         print *,'#2: error in infile.in'
-         stop
-      endif
-      read(10,'(1x,l1)')samp_fix   ; print '(a,tr7,l1)',   'samp_fix=      ',samp_fix
-      read(10,*)inivar%ocean       ; print '(a,tr2,f6.2)','inistd%ocean=  ',inivar%ocean ; inivar%ocean=inivar%ocean**2
-      read(10,*)inivar%atmos       ; print '(a,tr2,f6.2)','inistd%atmos=  ',inivar%atmos ; inivar%atmos=inivar%atmos**2
-      read(10,*)sysvar%ocean       ; print '(a,tr2,f6.2)','sysstd%ocean=  ',sysvar%ocean ; sysvar%ocean=sysvar%ocean**2
-      read(10,*)sysvar%atmos       ; print '(a,tr2,f6.2)','sysstd%atmos=  ',sysvar%atmos ; sysvar%atmos=sysvar%atmos**2
-      read(10,*)obsvar%ocean       ; print '(a,tr2,f6.2)','obsstd%ocean=  ',obsvar%ocean ; obsvar%ocean=obsvar%ocean**2
-      read(10,*)obsvar%atmos       ; print '(a,tr2,f6.2)','obsstd%atmos=  ',obsvar%atmos ; obsvar%atmos=obsvar%atmos**2
-      print '(a)','--------------------------------------------------------------------------------'
-
-      read(10,'(a)')ca
-      if (ca /= '#3') then
-         print *,'#3: error in infile.in'
-         stop
-      endif
-
-      read(10,*)nro                ; print '(a,tr1,i5)','nro=             ',nro
-      read(10,*)nra                ; print '(a,tr1,i5)','nra=             ',nra
-      read(10,*)obst0o             ; print '(a,tr1,i5)','obst0o=          ',obst0o
-      read(10,*)obst0a             ; print '(a,tr1,i5)','obst0a=          ',obst0a
-      read(10,*)obsdto             ; print '(a,tr1,i5)','obsdto=          ',obsdto
-      read(10,*)obsdta             ; print '(a,tr1,i5)','obsdta=          ',obsdta
-      print '(a)','--------------------------------------------------------------------------------'
-
-      read(10,'(a)')ca
-      if (ca /= '#4') then
-         print *,'#4: error in infile.in'
-         stop
-      endif
-      read(10,*)oldana             ; print '(a,tr9,l1)',   'oldana=          ',oldana
-      read(10,*)cmethod            ; print '(a,tr7,a)',    'cmethod=         ',cmethod
-      read(10,*)nmda               ; print '(a,tr7,i3 )',  'nmda=            ',nmda
-      read(10,*)steplength0        ; print '(a,tr4,f6.2)', 'steplength=      ',steplength0
-      read(10,*)mode_analysis      ; print '(a,tr8,i2)',   'mode_ana=        ',mode_analysis
-      read(10,'(1x,l1)')lm         ; print '(a,tr9,l1)',   'Leveberg M=      ',lm
-      read(10,'(1x,l1)')lsim       ; print '(a,tr9,l1)',   'lsim      =      ',lsim
-      read(10,*)truncation         ; print '(a,tr4,f6.3)', 'truncation=      ',truncation
-      read(10,'(1x,a)')covmodel    ; print '(a,tr2,a)',    'covmodel=        ',trim(covmodel)
-      read(10,*)rd                 ; print '(a,tr4,f6.2)', 'rd=              ',rd
-      read(10,'(1x,l1)')Rexact     ; print '(a,tr9,l1)',   'Rexact=          ',Rexact
-      read(10,'(1x,l1)')lrandrot   ; print '(a,tr9,l1)',   'lrandrot=        ',lrandrot
-      read(10,*)inflate,infmult    ; print '(a,tr5,i5,tr2,f6.3)','inflation=   ',inflate,infmult
-      read(10,'(a)')ca
-      if (ca /= '#5') then
-         print *,'#5: error in infile.in'
-         stop
-      endif
-      read(10,*)local              ; print '(a,tr8,i2)',   'localization=    ',local
-      read(10,*)obs_radius         ; print '(a,tr4,f6.2)', 'obs_radius=      ',obs_radius
-      read(10,*)trunc_std          ; print '(a,tr4,f6.2)', 'trunc_std=       ',trunc_std
-      if (trunc_std .le. 0.0) then
-         trunc_std=default_trunc_std
-         print '(a,tr4,f6.2)', 'Running with default trunc_std= ',trunc_std
-      endif
-      read(10,*)lcovsmooth         ; print '(a,tr9,l1)',   'lcovsmooth=      ',lcovsmooth
-      read(10,*)obsdamping         ; print '(a,tr4,f6.2)', 'max obs damping= ',obsdamping
-      obs_truncation=trunc_std/sqrt(real(nrens));  print '(a,f8.3)','adaptive trunc=  ',obs_truncation
-      print '(a)','--------------------------------------------------------------------------------'
-
-      read(10,'(a)')ca
-      if (ca /= '#6') then
-         print *,'#6: error in infile.in'
-         stop
-      endif
-
-      read(10,*)lxa                    ; print '(a,tr2,f8.2)','Length of Atmos=',lxa
-      read(10,*)alpha%d1               ; print '(a,tr2,f8.4)','alpha%d1       =',alpha%d1
-      read(10,*)alpha%d2               ; print '(a,tr2,f8.4)','alpha%d2       =',alpha%d2
-      read(10,*)alpha%oa               ; print '(a,tr2,f8.4)','alpha%oa       =',alpha%oa
-      read(10,*)alpha%vback            ; print '(a,tr2,f8.4)','alpha%vback    =',alpha%vback
-      read(10,*)alpha%v                ; print '(a,tr2,f8.4)','alpha%v        =',alpha%v
-
-      read(10,*)lxo                    ; print '(a,tr2,f8.2)','Length of Ocean=',lxo
-      read(10,*)omega%d1               ; print '(a,tr2,f8.4)','omega%d1       =',omega%d1
-      read(10,*)omega%d2               ; print '(a,tr2,f8.4)','omega%d2       =',omega%d2
-      read(10,*)omega%oa               ; print '(a,tr2,f8.4)','omega%oa       =',omega%oa
-      read(10,*)omega%vback            ; print '(a,tr2,f8.4)','omega%vback    =',omega%vback
-      read(10,*)omega%v                ; print '(a,tr2,f8.4)','omega%v        =',omega%v
-
-      read(10,*)eps                    ; print '(a,tr2,f8.4)','epsilon        =',eps
-      print '(a)','--------------------------------------------------------------------------------'
-
-      omega%vback=omega%vback*real(lxo)/real(lxa)
-      print *,'omega%vback corrected by factor (lxo/lxa): ',real(lxo)/real(lxa)
-   close(10)
-   print '(a)','--------------------------------------------------------------------------------'
-   call execute_command_line (cmd//outdir, exitstat=i)
-
-   cpinfile='cp infile.in infile.'//trim(outdir)
-   call execute_command_line (trim(cpinfile), exitstat=i)
-
-   cpinfile='cp infile.in '//trim(outdir)
-   call execute_command_line (trim(cpinfile), exitstat=i)
-
-!   cpgnu='./p.sh > '//trim(outdir)//'/p.gnu'
-!   call execute_command_line (trim(cpgnu), exitstat=i)
-
-!   cpgnu='cp c.gnu '//trim(outdir)
-!   call execute_command_line (trim(cpgnu), exitstat=i)
-
-!   cpgnu='cp cpdf.gnu '//trim(outdir)
-!   call execute_command_line (trim(cpgnu), exitstat=i)
-
-! We assume constant atmospheric velocity equal to one
+   omega%vback=omega%vback*lxo/lxa
    u%atmos=1.0
-
    dx=lxa/nx
+   call execute_command_line('mkdir -p -- '//trim(outdir),exitstat=exitcode,cmdstat=i)
+   if (i/=0 .or. exitcode/=0) error stop 'cannot create output directory'
+   call execute_command_line('cp -- infile.in '//trim(outdir)//'/infile.in',exitstat=exitcode,cmdstat=i)
+   if (i/=0 .or. exitcode/=0) error stop 'cannot archive input file'
+contains
+   subroutine next_line(name)
+      character(len=*), intent(in) :: name
+      lineno=lineno+1
+      read(unit,'(a)',iostat=ios,iomsg=msg)line
+      call checked(name)
+   end subroutine
+   subroutine checked(name)
+      character(len=*), intent(in) :: name
+      if (ios/=0) then
+         print '(a,i0,4a)','infile.in line ',lineno,': ',name,': ',trim(msg)
+         error stop 1
+      endif
+   end subroutine
+   subroutine section(name)
+      character(len=*), intent(in) :: name
+      call next_line(name)
+      if (line(1:len(name))/=name) then
+         print '(a,i0,2a)','infile.in line ',lineno,': expected ',name
+         error stop 1
+      endif
+   end subroutine
+   subroutine get_int(x,name)
+      integer, intent(out) :: x
+      character(len=*), intent(in) :: name
+      call next_line(name)
+      read(line,*,iostat=ios,iomsg=msg)x
+      call checked(name)
+      print '(a,a,i0)',name,'= ',x
+   end subroutine
+   subroutine get_real(x,name)
+      real, intent(out) :: x
+      character(len=*), intent(in) :: name
+      call next_line(name)
+      read(line,*,iostat=ios,iomsg=msg)x
+      call checked(name)
+      if (.not.ieee_is_finite(x)) error stop 'nonfinite input value'
+      print '(a,a,g15.7)',name,'= ',x
+   end subroutine
+   subroutine get_std(x,name)
+      real, intent(out) :: x
+      character(len=*), intent(in) :: name
+      call get_real(x,name)
+      if (x<0.0) error stop 'standard deviations cannot be negative'
+      x=x*x
+   end subroutine
+   subroutine get_logical(x,name)
+      logical, intent(out) :: x
+      character(len=*), intent(in) :: name
+      call next_line(name)
+      read(line,*,iostat=ios,iomsg=msg)x
+      call checked(name)
+      print '(a,a,l1)',name,'= ',x
+   end subroutine
+   subroutine get_string(x,name)
+      character(len=*), intent(out) :: x
+      character(len=*), intent(in) :: name
+      character(len=512) value
+      call next_line(name)
+      read(line,*,iostat=ios,iomsg=msg)value
+      call checked(name)
+      if (len_trim(value)>len(x)) error stop 'input string too long'
+      x=value
+      print '(a,a,a)',name,'= ',trim(x)
+   end subroutine
 end subroutine
 end module

@@ -1,8 +1,7 @@
 module m_ies
 contains
-subroutine ies(Y,D,W,nrens,nrobs,steplength,mode_analysis)
+subroutine ies(Y,D,W,nrens,nrobs,steplength,mode_analysis,truncation)
    use mod_anafunc       ! from EnKF_analysis
-   use m_scaling         ! to rescale matrices to measurement std dev
    implicit none
    integer, intent(in) :: nrens            ! Number of realizations
    integer, intent(in) :: nrobs            ! Number of measurements
@@ -25,7 +24,8 @@ subroutine ies(Y,D,W,nrens,nrobs,steplength,mode_analysis)
    real, allocatable :: X3(:,:)
    real, allocatable :: eig(:)
 
-   real :: truncation=0.99
+   real, intent(in) :: truncation
+   real :: OmegaT(nrens,nrens),ST(nrens,nrobs)
 
    integer ipiv(nrens),info
    integer nrmin
@@ -45,7 +45,11 @@ subroutine ies(Y,D,W,nrens,nrobs,steplength,mode_analysis)
    enddo
 
 ! Solve Omega^T*S^T = Y^T for S
-  call dgesv(nrens,nrobs,transpose(Omega),nrens,ipiv,transpose(S),nrens,info)
+   OmegaT=transpose(Omega)
+   ST=transpose(S)
+   call dgesv(nrens,nrobs,OmegaT,nrens,ipiv,ST,nrens,info)
+   if (info/=0) error stop 'IES: DGESV failed'
+   S=transpose(ST)
 
 ! H = S*W + D - Y
    H=DB-YB
@@ -55,13 +59,12 @@ subroutine ies(Y,D,W,nrens,nrobs,steplength,mode_analysis)
 
    if (mode_analysis == 10) then
       S=sqrt(real(nrens-1))*S
-!      print '(a)','IES S: '
-!      print '(10f13.4)',S(1:10,1:10)
-!      print '(a)','IES H: '
-!      print '(10f13.4)',H(1:10,1:10)
       call exact_diag_inversion(S,H,X5,nrens,nrobs)
-!      print '(a)','IES X5 from exact_diag_inversion: '
-!      print '(10f13.4)',X5(1:10,1:10)
+      ! Library returns I + W/sqrt(N-1), not the coefficient W.
+      do i=1,nrens
+         X5(i,i)=X5(i,i)-1.0
+      enddo
+      X5=sqrt(real(nrens-1))*X5
 
    elseif (mode_analysis == 13) then
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -75,23 +78,17 @@ subroutine ies(Y,D,W,nrens,nrobs,steplength,mode_analysis)
 
       call lowrankE(S,E,nrobs,nrens,nrmin,Z,eig,truncation,1)
 
-      if (nrobs > 1) then
-         call genX3(nrens,nrobs,nrmin,eig,Z,H,X3)
-      else
-         X3=H*eig(1)
-      endif
+      call genX3(nrens,nrobs,nrmin,eig,Z,H,X3)
 
       call dgemm('t','n',nrens,nrens,nrobs,1.0,S,nrobs,X3,nrobs,0.0,X5,nrens)
       deallocate(Z,X3,eig)
    else
       print '(a,i3)','invalid mode_analysis=',mode_analysis
-      stop
+      error stop
    endif
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
    W = W - steplength*(W - X5)
 !   W = (1.0-steplength)*W + steplength*X5
-!   print '(a)','IES W: '
-!   print '(10f13.4)',W(1:10,1:10)
 
 end subroutine
 

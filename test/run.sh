@@ -1,27 +1,21 @@
-export OMP_NUM_THREADS=14
-
-
-for i in infile.*
-do
-   echo $i
-   sep=$(echo ${i:(-3)})
-   exp=$(echo "${i/infile./}")
-   expinfile=$(sed -n '2p' $i | sed -e 's/  */ /g' | cut -f2 -d' ')
-   [[ $exp != $expinfile ]] && sed -i "s/$expinfile/$exp/g" $i
-
-   if [ -f $i ]
-   then
-      cp $i infile.in
-      multiscale   | tee  ${exp}.log
-      RESULT=$?
-      if [ $RESULT == 0 ]; then
-         pushd $exp
-         gnuplot ../cpdf2.gnu
-         gnuplot ../rms.gnu
-         [[ -f costf.dat ]] &&  gnuplot ../costf.gnu
-         popd
-      else
-        echo failed 2
-      fi
-   fi
+#!/usr/bin/env bash
+set -euo pipefail
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:-4}
+exe=${MULTISCALE:-multiscale}
+shopt -s nullglob
+cases=("$@")
+if (( ${#cases[@]} == 0 )); then cases=(infile.*); fi
+ran=0
+for input in "${cases[@]}"; do
+    [[ -f "$input" && "$input" != infile.in ]] || continue
+    exp=$(awk 'NR==2 {print $1}' "$input")
+    [[ "$exp" =~ ^[[:alnum:]_.-]+$ && "$exp" != "." && "$exp" != ".." && "$exp" != -* ]] || exit 1
+    cp -- "$input" infile.in
+    "$exe" | tee "${exp}.log"
+    if command -v gnuplot >/dev/null && [[ -d "$exp" ]]; then
+        (cd "$exp"; gnuplot ../cpdf2.gnu; gnuplot ../rms.gnu
+         if [[ -f costf.dat ]]; then gnuplot ../costf.gnu; fi)
+    fi
+    ran=1
 done
+(( ran == 1 )) || { echo 'No experiment input files found' >&2; exit 1; }

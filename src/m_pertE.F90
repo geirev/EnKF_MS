@@ -1,97 +1,88 @@
 module m_pertE
-contains
-subroutine pertE(E,nrobs,tini,tfin,obsoloc,obsaloc,obsotimes,obsatimes)
-   use mod_dimensions
-   use mod_state
-   use mod_observation
-   use m_pseudo1D
-   use m_random
-   use m_readinfile
-   use m_model
    implicit none
-   integer, intent(in) :: nrobs
-   integer, intent(in) :: tini
-   integer, intent(in) :: tfin
-   integer, intent(in) :: obsoloc(nro)
-   integer, intent(in) :: obsaloc(nra)
-   integer, intent(in) :: obsotimes(nrt)
-   integer, intent(in) :: obsatimes(nrt)
-   real,    intent(out):: E(nrobs,nrens)
-
-   integer m,i,k,m1,m2,j,mm
-
-   real, allocatable :: EEfield(:,:)
-
-   m=0
-   do i=1,nrt
-      if (tini < obsotimes(i) .and. obsotimes(i) <= tfin .and. nro > 0) then
-         do k=tini+1,tfin
-            if (obsotimes(i) ==  k ) then
-               m1=m+1
-               m2=m+nro
-               do mm=1,nro
-                  m=m+1
-               enddo
-               if (trim(covmodel) == 'diagonal') then
-                  call random(E(m1:m2,1:nrens),nro*nrens)
-                  E(m1:m2,:)=sqrt(obsvar%ocean)*E(m1:m2,:)
-               elseif(trim(covmodel) == 'gaussian') then
-                  allocate(EEfield(nx,nrens))
-                  call pseudo1D(EEfield,nx,nrens,rd,dx,nx)
-                  do j=1,nrens
-                  do m=m1,m2
-                     E(m,j)=EEfield(obsaloc(m),j)
-                  enddo
-                  enddo
-                  deallocate(EEfield)
-                  E(m1:m2,:)=sqrt(obsvar%ocean)*E(m1:m2,:)
-               else
-                  stop 'invalid covariance model'
-               endif
-
-            endif
+   private
+   public :: pertE, observation_covariance
+contains
+! Draw errors in observation order. Different times and model components are independent.
+subroutine pertE(E,obs,center)
+   use mod_dimensions, only: nx
+   use mod_observation, only: observation
+   use m_pseudo1D, only: pseudo1D
+   use m_random, only: random
+   use m_readinfile, only: covmodel,rd,dx
+   real, intent(out) :: E(:,:)
+   type(observation), intent(in) :: obs(:)
+   logical, intent(in) :: center
+   real, allocatable :: field(:,:), block(:,:)
+   integer i,j,k,n,m,last
+   n=size(E,2)
+   m=size(obs)
+   if (size(E,1)/=m .or. n<1) error stop 'pertE: invalid dimensions'
+   i=1
+   do while(i<=m)
+      last=i
+      do while(last<m)
+         if (obs(last+1)%tloc/=obs(i)%tloc .or. obs(last+1)%observed/=obs(i)%observed) exit
+         last=last+1
+      enddo
+      select case(trim(covmodel))
+      case('diagonal')
+         allocate(block(last-i+1,n))
+         call random(block,size(block))
+         E(i:last,:)=block
+         deallocate(block)
+      case('gaussian')
+         allocate(field(nx,n))
+         call pseudo1D(field,nx,n,rd,dx,nx)
+         do j=i,last
+            E(j,:)=field(obs(j)%xloc,:)
          enddo
-      endif
-
-      if (tini < obsatimes(i) .and. obsatimes(i) <= tfin .and. nra > 0) then
-         do k=tini+1,tfin
-            if (obsatimes(i) == k ) then
-
-               m1=m+1
-               m2=m+nra
-               do mm=1,nra
-                  m=m+1
-               enddo
-               if (trim(covmodel) == 'diagonal') then
-                  call random(E(m1:m2,1:nrens),nra*nrens)
-                  E(m1:m2,:)=sqrt(obsvar%atmos)*E(m1:m2,:)
-               elseif(trim(covmodel) == 'gaussian') then
-                  allocate(EEfield(nx,nrens))
-                  call pseudo1D(EEfield,nx,nrens,rd,dx,nx)
-                  do j=1,nrens
-                  do m=m1,m2
-                     E(m,j)=EEfield(obsaloc(m),j)
-                  enddo
-                  enddo
-                  E(m1:m2,:)=sqrt(obsvar%atmos)*E(m1:m2,:)
-                  deallocate(EEfield)
-               else
-                  stop 'invalid covariance model'
-               endif
-
-            endif
-         enddo
-      endif
+         deallocate(field)
+      case default
+         error stop 'pertE: invalid covariance model'
+      end select
+      do k=i,last
+         E(k,:)=sqrt(obs(k)%var)*E(k,:)
+         if (center) E(k,:)=E(k,:)-sum(E(k,:))/real(n)
+      enddo
+      i=last+1
    enddo
+end subroutine
 
-!   print '(a)','E'
-!   print '(5f13.5)',E(1:5,1:5)
-!   print '(5f13.5)',E(45:49,1:5)
-!   do m=1,nrobs
-!      print '(a,i5,f13.5)','E: ',m,E(m,10)
-!   enddo
-!   stop
-
-end subroutine pertE
-end module m_pertE
-
+! Exact covariance of the periodic pseudo1D spectrum (same rx/dx convention).
+subroutine observation_covariance(obs,R)
+   use mod_dimensions, only: nx
+   use mod_observation, only: observation
+   use m_readinfile, only: covmodel,rd,dx
+   type(observation), intent(in) :: obs(:)
+   real, intent(out) :: R(size(obs),size(obs))
+   real :: power(0:nx/2),corr(0:nx-1),pi
+   integer i,j,k,d
+   R=0.0
+   if (trim(covmodel)=='gaussian') then
+      pi=acos(-1.0)
+      do k=0,nx/2
+         power(k)=exp(-(pi*(rd/dx)*real(k)/real(nx))**2)
+         if (k>0 .and. 2*k/=nx) power(k)=2.0*power(k)
+      enddo
+      power=power/sum(power)
+      do d=0,nx-1
+         corr(d)=0.0
+         do k=0,nx/2
+            corr(d)=corr(d)+power(k)*cos(2.0*pi*real(k)*real(d)/real(nx))
+         enddo
+      enddo
+      corr(0)=1.0
+   endif
+   do j=1,size(obs)
+      R(j,j)=obs(j)%var
+      if (trim(covmodel)/='gaussian') cycle
+      do i=1,j-1
+         if (obs(i)%observed/=obs(j)%observed .or. obs(i)%tloc/=obs(j)%tloc) cycle
+         d=abs(obs(i)%xloc-obs(j)%xloc)
+         R(i,j)=sqrt(obs(i)%var*obs(j)%var)*corr(d)
+         R(j,i)=R(i,j)
+      enddo
+   enddo
+end subroutine
+end module

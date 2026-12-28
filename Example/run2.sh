@@ -1,5 +1,5 @@
 #!/bin/bash
-export OMP_NUM_THREADS=8
+export OMP_NUM_THREADS=20
 
 LOC=1
 ENSLIST=(100)
@@ -50,6 +50,7 @@ do
                      rm "${EXPERIMENT}".log
                      pushd "${EXPERIMENT}" || exit
                      rm -f gnu_*.dat obs*.dat infile.in rmse.dat
+                     mkdir -p ../Runs
                      mv rmset.dat ../Runs/"${EXPERIMENT}".dat
                      popd || exit
                      rm -f "${INFILE}"

@@ -1,118 +1,88 @@
 module m_model
-   use mod_dimensions
-   use mod_state
+   use, intrinsic :: iso_c_binding, only: c_ptr,c_null_ptr,c_associated
+   use mod_dimensions, only: nx
+   use mod_state, only: state,substate
+   use mod_fftw3, only: fft_plan_c2r_1d,fft_plan_r2c_1d,fft_execute_c2r,fft_execute_r2c,fft_destroy_plan,&
+                        FFTW_MEASURE,FFTW_UNALIGNED
    implicit none
-   type(substate) u                      ! Model velocity
-   type(substate) rh
-   real :: lxo                           ! Length of ocean model domain
-   real :: lxa                           ! Length of atmos model domain
-   real, parameter :: dtout=1.0             ! Time between outputs
-   real, parameter :: pi=3.14159265359
-
-   integer advection
-
+   private
+   public :: model,model_init,model_finalize,u,rh,lxo,lxa,dtout,alpha,omega,eps,ldiff_nyquist,modpar
+   type(substate) u,rh
+   real :: lxo,lxa
+   real, parameter :: dtout=1.0,pi=3.14159265359
    type modpar
-      real d1         ! diffusion
-      real d2         ! biharmonic diffusion
-      real oa         ! coupling
-      real vback      ! background velocity
-      real v          ! linear state dep velocity
+      real d1,d2,oa,vback,v
    end type
-
    type(modpar) :: alpha,omega
-   real eps           ! Ocean timescale multiplier
-
+   real eps
+   ! False reproduces the original zero Nyquist diffusion; true retains even derivatives.
+   logical :: ldiff_nyquist=.false.
+   type(c_ptr), save :: plan_c2r=c_null_ptr,plan_r2c=c_null_ptr
+   complex, save :: Ga(0:nx/2),Go(0:nx/2)
+   real, save :: Aa(0:nx/2),Ao(0:nx/2),Ba(0:nx/2),Bo(0:nx/2),dt2,dt32
+   integer, save :: nrsteps
 contains
+! Call once, serially, after reading model parameters and before OpenMP work.
+subroutine model_init()
+   real :: scratch(0:nx-1),ka,ko,difa,difo,dt
+   complex :: spectrum(0:nx/2)
+   integer i
+   call model_finalize()
+   scratch=0.0
+   spectrum=(0.0,0.0)
+   ! New-array execution uses distinct per-thread arrays. UNALIGNED avoids
+   ! assuming identical SIMD alignment between planning and execution buffers.
+   plan_r2c=fft_plan_r2c_1d(nx,scratch,spectrum,ior(FFTW_MEASURE,FFTW_UNALIGNED))
+   plan_c2r=fft_plan_c2r_1d(nx,spectrum,scratch,ior(FFTW_MEASURE,FFTW_UNALIGNED))
+   if (.not.c_associated(plan_r2c) .or. .not.c_associated(plan_c2r)) error stop 'model: FFTW plan creation failed'
+   nrsteps=max(1,nint(dtout/(1.0/16.0)))
+   dt=dtout/real(nrsteps)
+   dt2=dt/2.0
+   dt32=3.0*dt/2.0
+   do i=0,nx/2
+      ka=2.0*pi*real(i)/lxa
+      ko=2.0*pi*real(i)/lxo
+      if (.not.ldiff_nyquist .and. 2*i==nx) then
+         ka=0.0
+         ko=0.0
+      endif
+      Ga(i)=-0.5*cmplx(0.0,ka)
+      Go(i)=-0.5*cmplx(0.0,ko)
+      if (2*i==nx) then
+         Ga(i)=(0.0,0.0)
+         Go(i)=(0.0,0.0)
+      endif
+      difa=-alpha%d1*ka**2+alpha%d2*ka**4
+      difo=-omega%d1*ko**2+omega%d2*ko**4
+      Aa(i)=1.0+dt2*difa
+      Ao(i)=eps+dt2*difo
+      Ba(i)=1.0/(1.0-dt2*difa)
+      Bo(i)=1.0/(eps-dt2*difo)
+   enddo
+end subroutine
+
+subroutine model_finalize()
+   if (c_associated(plan_r2c)) call fft_destroy_plan(plan_r2c)
+   if (c_associated(plan_c2r)) call fft_destroy_plan(plan_c2r)
+   plan_r2c=c_null_ptr
+   plan_c2r=c_null_ptr
+end subroutine
 
 subroutine model(mem)
-   use mod_dimensions
-   use mod_state
-   use mod_fftw3
-
-   implicit none
-   type(state),     intent(inout):: mem
-   integer i,nrsteps,n
-   real dt
-   integer, save :: ifirst=1
-
-   integer(8), save :: plan_c2r, plan_r2c
-   real, save :: kappaa(0:nx/2)
-   real, save :: kappao(0:nx/2)
-   complex, save :: ddxa(0:nx/2)
-   complex, save :: ddxo(0:nx/2)
-   complex, save :: Ga(0:nx/2)
-   complex, save :: Go(0:nx/2)
-   real, save :: difa(0:nx/2)
-   real, save :: difo(0:nx/2)
-   real, save :: Aa(0:nx/2)
-   real, save :: Ao(0:nx/2)
-   real, save :: Ba(0:nx/2)
-   real, save :: Bo(0:nx/2)
-   real, save :: dt2,dt32
-
-   real atmos(0:nx)
-   real ocean(0:nx)
-   complex  atmosfft(0:nx/2)
-   complex  oceanfft(0:nx/2)
-
-   real temp(0:nx)
-   complex  tempfft(0:nx/2)
-
-   complex :: nna(0:nx/2)
-   complex :: nn1a(0:nx/2)
-   complex :: nno(0:nx/2)
-   complex :: nn1o(0:nx/2)
-
-   complex :: lina(0:nx/2)
-   complex :: lin1a(0:nx/2)
-   complex :: lino(0:nx/2)
-   complex :: lin1o(0:nx/2)
-
-
-   dt=1.0/16.0
-   nrsteps=nint(dtout/dt)
-   dt=1.0/real(nrsteps)
-
-   !print '(a,11f15.5)','A atmos:',mem%atmos(1:10),mem%atmos(nx)
-
-   if (ifirst==1) then
-      ifirst=0.0
-!     Setting up the fftw3 plans
-      call dfftw_plan_dft_r2c_1d(plan_r2c, nx, atmos, atmosfft, FFTW_MEASURE)
-      call dfftw_plan_dft_c2r_1d(plan_c2r, nx, atmosfft, atmos, FFTW_MEASURE)
-
-      dt2=dt/2.0
-      dt32=3.0*dt/2.0
-
-      do i=0,nx/2
-         kappaa(i) =2.0*pi*real(i)/real(Lxa)                      ! Derivative of wave numbers kappa(k)=2*pi*k/(nx*dx)
-         kappao(i) =2.0*pi*real(i)/real(Lxo)                      ! Derivative of wave numbers kappa(k)=2*pi*k/(nx*dx)
-      enddo
-      kappaa(nx/2)=0.0
-      kappao(nx/2)=0.0
-
-      do i=0,nx/2
-         ddxa(i)=cmplx( 0.0, kappaa(i) )                          ! Spectral D=d/dx operator  img*kappa(i)
-         ddxo(i)=cmplx( 0.0, kappao(i) )                          ! Spectral D=d/dx operator  img*kappa(i)
-         Ga(i)   =-0.5*ddxa(i)                                    ! -0.5*D
-         Go(i)   =-0.5*ddxo(i)                                    ! -0.5*D
-
-         difa(i) =-alpha%d1*kappaa(i)**2 + alpha%d2*kappaa(i)**4    ! Diffusion operator in wave space
-         difo(i) =-omega%d1*kappao(i)**2 + omega%d2*kappao(i)**4    ! Diffusion operator in wave space
-         Aa(i)=1.0 + dt2*difa(i)
-         Ao(i)=1.0*eps + dt2*difo(i)
-         Ba(i)=1.0/(1.0 - dt2*difa(i))
-         Bo(i)=1.0/(1.0*eps - dt2*difo(i))
-      enddo
-   endif
-
+   type(state), intent(inout) :: mem
+   integer i,n
+   real :: atmos(0:nx),ocean(0:nx),temp(0:nx-1)
+   complex :: atmosfft(0:nx/2),oceanfft(0:nx/2),tempfft(0:nx/2)
+   complex :: nna(0:nx/2),nn1a(0:nx/2),nno(0:nx/2),nn1o(0:nx/2)
+   complex :: lina(0:nx/2),lin1a(0:nx/2),lino(0:nx/2),lin1o(0:nx/2)
+   if (.not.c_associated(plan_r2c)) error stop 'model: call model_init first'
    atmos(1:nx)=mem%atmos(1:nx)
    atmos(0)=atmos(nx)
-   call dfftw_execute_dft_r2c(plan_r2c, atmos, atmosfft)
+   call fft_execute_r2c(plan_r2c, atmos, atmosfft)
 
    ocean(1:nx)=mem%ocean(1:nx)
    ocean(0)=ocean(nx)
-   call dfftw_execute_dft_r2c(plan_r2c, ocean, oceanfft)
+   call fft_execute_r2c(plan_r2c, ocean, oceanfft)
 
    lina(:)=(0.0,0.0)
    lino(:)=(0.0,0.0)
@@ -135,20 +105,20 @@ subroutine model(mem)
 
 ! Nonlinear advection
       tempfft=atmosfft
-      call dfftw_execute_dft_c2r(plan_c2r, tempfft, temp)
-      temp(:)=temp(:)/real(nx)
-      temp(:)=temp(:)*temp(:)
-      call dfftw_execute_dft_r2c(plan_r2c, temp, tempfft)
+      call fft_execute_c2r(plan_c2r, tempfft, temp)
+      temp(0:nx-1)=temp(0:nx-1)/real(nx)
+      temp(0:nx-1)=temp(0:nx-1)*temp(0:nx-1)
+      call fft_execute_r2c(plan_r2c, temp, tempfft)
       do i=0,nx/2
          nna(i)=alpha%v*Ga(i)*tempfft(i)
       enddo
       if (n==1) nn1a=nna
 
       tempfft=oceanfft
-      call dfftw_execute_dft_c2r(plan_c2r, tempfft, temp)
-      temp(:)=temp(:)/real(nx)
-      temp(:)=temp(:)*temp(:)
-      call dfftw_execute_dft_r2c(plan_r2c, temp, tempfft)
+      call fft_execute_c2r(plan_c2r, tempfft, temp)
+      temp(0:nx-1)=temp(0:nx-1)/real(nx)
+      temp(0:nx-1)=temp(0:nx-1)*temp(0:nx-1)
+      call fft_execute_r2c(plan_r2c, temp, tempfft)
       do i=0,nx/2
          nno(i)=omega%v*Go(i)*tempfft(i)
       enddo
@@ -162,17 +132,15 @@ subroutine model(mem)
 
    enddo
 
-   call dfftw_execute_dft_c2r(plan_c2r, atmosfft, atmos)
-   call dfftw_execute_dft_c2r(plan_c2r, oceanfft, ocean)
+   call fft_execute_c2r(plan_c2r, atmosfft, atmos)
+   call fft_execute_c2r(plan_c2r, oceanfft, ocean)
    atmos(nx)=atmos(0)
    ocean(nx)=ocean(0)
    atmos=atmos/real(nx)
    ocean=ocean/real(nx)
    mem%atmos(1:nx)=atmos(1:nx)
    mem%ocean(1:nx)=ocean(1:nx)
-!   print '(a,11f15.5)','E atmos:',mem%atmos(1:10),mem%atmos(nx)
-!   call dfftw_destroy_plan(plan_r2c)
-!   call dfftw_destroy_plan(plan_c2r)
+
 
 end subroutine
 end module
