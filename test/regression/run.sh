@@ -13,7 +13,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export OMP_NUM_THREADS=1
 cd "$tmp"
-objects=(m_assimilation_old m_ies m_ies_steplength m_enkfprep m_prepY m_pertE m_scaling
+objects=(m_assimilation_old m_enkfprep m_prepY m_pertE
          m_readinfile m_model mod_shapiro mod_state mod_dimensions mod_observation)
 args=()
 for obj in "${objects[@]}"; do args+=("$build/$obj.o"); done

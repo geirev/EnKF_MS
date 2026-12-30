@@ -12,7 +12,7 @@ program main
    use m_obscount, only: obscount
    use m_obspoints, only: obspoints
    use m_assimilation_old, only: assimilation_old
-   use m_assimilation, only: assimilation,resimulate
+   use m_assimilation_window, only: assimilation_window,resimulate
    use m_prepD, only: prepD
    use m_windowstat, only: windowstat
    use m_covstat, only: covstat
@@ -176,7 +176,7 @@ program main
             enddo
          else
             win0(0:tfin-tini,:)=win(tini:tfin,:)
-            call assimilation(obs,win,win0,DA,tini,tfin,costf(:,l))
+            call assimilation_window(obs,win,win0,DA,tini,tfin,costf(:,l))
          endif
          deallocate(obs,DA)
       endif

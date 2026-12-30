@@ -1,9 +1,12 @@
-module m_assimilation
+module m_assimilation_window
    implicit none
    private
-   public :: assimilation,resimulate
+   public :: assimilation_window,resimulate
 contains
-subroutine assimilation(obs,win,win0,DA,tini,tfin,cost)
+! EnKF_MS-specific driver: the common coefficient update, whitening,
+! objective and trial acceptance are supplied by EnKF_analysis.
+! Keep the window/resimulation policy and perturbation draws unchanged.
+subroutine assimilation_window(obs,win,win0,DA,tini,tfin,cost)
    use mod_state, only: state
    use mod_observation, only: observation
    use m_readinfile, only: nrt,nrens,nmda,cmethod,steplength0,mode_analysis,truncation,lsim,covmodel
@@ -41,10 +44,10 @@ subroutine assimilation(obs,win,win0,DA,tini,tfin,cost)
       do iter=1,nmda
          call pertE(E,obs,.true.)
          D=DA+factor*E
-         call whiten(D,sigma,L)
+         call whiten(D,sigma=sigma,L=L)
          D=D/factor
          call prepY(Y,win,obs)
-         call whiten(Y,sigma,L)
+         call whiten(Y,sigma=sigma,L=L)
          Y=Y/factor
          W=0.0
          call ies(Y,D,W,nrens,nobs,1.0,mode_analysis,truncation)
@@ -60,9 +63,9 @@ subroutine assimilation(obs,win,win0,DA,tini,tfin,cost)
       ! Fixed perturbations and fixed whitening for the entire IES window.
       call pertE(E,obs,.true.)
       D=DA+E
-      call whiten(D,sigma,L)
+      call whiten(D,sigma=sigma,L=L)
       call prepY(Y,win,obs)
-      call whiten(Y,sigma,L)
+      call whiten(Y,sigma=sigma,L=L)
       accepted_cost=costfunction(W,D-Y,nrens,nobs)
       if (.not.ieee_is_finite(accepted_cost)) error stop 'IES: nonfinite prior cost'
       steplength=steplength0
@@ -73,9 +76,9 @@ subroutine assimilation(obs,win,win0,DA,tini,tfin,cost)
          call transform_window(win,win0,Wtrial,tini,tini)
          call resimulate(win,tini,tfin)
          call prepY(Ytrial,win,obs)
-         call whiten(Ytrial,sigma,L)
+         call whiten(Ytrial,sigma=sigma,L=L)
          trial_cost=costfunction(Wtrial,D-Ytrial,nrens,nobs)
-         last_rejected=.not.accept_trial(trial_cost,accepted_cost,steplength)
+         last_rejected=.not.accept_trial(trial_cost,accepted_cost,steplength,verbose=.true.)
          if (.not.last_rejected) then
             W=Wtrial
             Y=Ytrial
@@ -101,6 +104,7 @@ end subroutine
 ! Pack state explicitly; no assumptions about the storage layout of type(state).
 subroutine transform_window(win,prior,W,tini,tfin)
    use mod_dimensions, only: nx,ndim
+   use m_ies, only: ensemble_transform
    use mod_state, only: state
    use m_readinfile, only: nrt,nrens
    type(state), intent(inout) :: win(0:nrt,nrens)
@@ -110,10 +114,9 @@ subroutine transform_window(win,prior,W,tini,tfin)
    real, allocatable :: A(:,:),B(:,:),X(:,:)
    integer k,j
    allocate(A(ndim,nrens),B(ndim,nrens),X(nrens,nrens))
-   X=W/sqrt(real(nrens-1))
-   do j=1,nrens
-      X(j,j)=X(j,j)+1.0
-   enddo
+   call ensemble_transform(W,X,nrens)
+   ! Retain the original full-state DGEMM, avoiding a change in blocking
+   ! or the order of floating-point operations during the migration.
    do k=tini,tfin
       do j=1,nrens
          A(1:nx,j)=prior(k-tini,j)%atmos

@@ -41,8 +41,8 @@ subroutine assimilation_old(obs,win,DA,tini,tfin,nrobs,iter)
          allocate(L(nrobs,nrobs))
          L=R
          call covariance_factor(L)
-         call whiten(S,innov,L)
-         call whiten(D,innov,L)
+         call whiten(S,L=L)
+         call whiten(D,L=L)
       endif
       call analysis(subwin,R,E,S,D,innov,ndim*nt,nrens,nrobs,.true.,truncation,mode_analysis,&
                     lrandrot,lupdate_randrot,lsymsqrt,inflate,infmult,1)
@@ -116,8 +116,8 @@ subroutine assimilation_old(obs,win,DA,tini,tfin,nrobs,iter)
       if (mode_analysis==10) then
          L=subR
          call covariance_factor(L)
-         call whiten(subS,subinnov,L)
-         call whiten(subD,subinnov,L)
+         call whiten(subS,L=L)
+         call whiten(subD,L=L)
          deallocate(L)
       endif
       allocate(subwin(2*nt,nrens))
